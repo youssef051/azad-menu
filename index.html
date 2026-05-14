@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ئازاد مینیۆ">
+    
+    <link rel="manifest" href="data:application/json;base64,ewogICJkZWZhdWx0X2xvY2FsZSI6ICJlbiIsCiAgIm5hbWUiOiAiTWVudSBBemFkIiwKICAic2hvcnRfbmFtZSI6ICJBemFkIiwKICAic3RhcnRfdXJsIjogIi4iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNmNGYxZWEiLAogICJ0aGVtZV9jb3xvciI6ICIjOGU2YzFhIgp9">
+
+    <title>خواردنگەی ئازاد</title>
+    <!-- کتێبخانەی دروستکردنی بارکۆد -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #8e6c1a; 
+            --dark-accent: #3d2b1f; 
+            --bg: #f4f1ea; 
+            --card: #ffffff;
+            --text: #4a3a2a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; touch-action: manipulation; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 160px; }
+
+        header {
+            height: 240px;
+            background: linear-gradient(rgba(61, 43, 31, 0.4), rgba(61, 43, 31, 0.7)), 
+                        url('https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&q=80');
+            background-size: cover; background-position: center;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; border-bottom: 6px solid var(--primary);
+            position: relative;
+        }
+
+        /* دوگمەی بارکۆد لە سەرەوە */
+        .qr-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        header h1 { font-size: 2.5rem; color: #fff; text-shadow: 2px 4px 10px rgba(0,0,0,0.8); margin-bottom: 10px; }
+
+        .phone-link {
+            background: var(--primary); color: white; padding: 8px 22px; border-radius: 50px;
+            text-decoration: none; font-weight: bold; direction: ltr;
+        }
+
+        /* مۆداڵی بارکۆد */
+        #qr-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 10000;
+            justify-content: center; align-items: center;
+            flex-direction: column;
+        }
+        .qr-content {
+            background: white; padding: 20px; border-radius: 20px; text-align: center;
+        }
+        .qr-content h2 { margin-bottom: 15px; color: var(--dark-accent); font-size: 1.2rem; }
+
+        .container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 15px; }
+
+        .food-item {
+            background: var(--card); border-radius: 20px; overflow: hidden;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.06); border: 1px solid #e0dace;
+        }
+        .food-item img { width: 100%; height: 135px; object-fit: cover; }
+        .info { padding: 12px; text-align: center; }
+        .price { color: var(--primary); font-weight: 900; font-size: 1.1rem; display: block; margin-bottom: 12px; }
+
+        .controls { display: flex; justify-content: center; align-items: center; gap: 15px; }
+        .controls button {
+            background: #f8f5f0; border: 1px solid var(--primary); width: 35px; height: 35px;
+            border-radius: 12px; color: var(--primary); font-size: 1.4rem;
+        }
+
+        .order-summary {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+            width: 92%; max-width: 480px; background: var(--dark-accent);
+            padding: 18px 25px; border-radius: 25px; display: none;
+            justify-content: space-between; align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4); z-index: 9999;
+            border: 1px solid var(--primary);
+        }
+        .send-btn { background: #27ae60; color: white; padding: 10px 22px; border-radius: 15px; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="qr-btn" onclick="toggleQR()">
+        <img src="https://cdn-icons-png.flaticon.com/512/714/714390.png" width="30" alt="QR">
+    </div>
+    <h1>خواردنگەی ئازاد</h1>
+    <a href="tel:07504173972" class="phone-link">📞 0750 417 3972</a>
+    <div id="clock">00:00:00</div>
+</header>
+
+<!-- مۆداڵی بارکۆد -->
+<div id="qr-modal" onclick="this.style.display='none'">
+    <div class="qr-content" onclick="event.stopPropagation()">
+        <h2>کۆدی مینیۆ</h2>
+        <div id="qrcode"></div>
+        <p style="margin-top:10px; font-size:0.8rem; color:#666;">بۆ هاوڕێکانتی بنێرە</p>
+    </div>
+</div>
+
+<div class="container" id="menu"></div>
+
+<div class="order-summary" id="order-bar">
+    <div>
+        <div style="font-size: 0.8rem; color: #ccc;">کۆی گشتی</div>
+        <div id="total-price" style="font-size: 1.3rem; font-weight: bold; color: #fff;">0 د.ع</div>
+    </div>
+    <a href="javascript:void(0)" class="send-btn" onclick="sendOrder()">ناردنی داواکاری</a>
+</div>
+
+<script>
+    const menuData = [
+        { id: 1, n: "لحم بالعجين عادي", p: 1500, img: "https://i.ibb.co/HTKcZZhy/152072.jpg" },
+        { id: 2, n: "لحم بالعجين دبل", p: 3000, img: "https://i.ibb.co/HTKcZZhy/152072.jpg" },
+        { id: 3, n: "لحم بالعجين هیلکە", p: 1750, img: "https://i.ibb.co/xKVfMNp8/images-2.jpg" },
+        { id: 4, n: "لحم بالعجين دبل هیلکە", p: 3250, img: "https://i.ibb.co/xKVfMNp8/images-2.jpg" },
+        { id: 5, n: "لحم بالعجين پەنیر", p: 2000, img: "https://i.ibb.co/4nsstKWW/images-4.jpg" },
+        { id: 6, n: "لحم بالعجين دبل پەنیر", p: 4000, img: "https://i.ibb.co/4nsstKWW/images-4.jpg" },
+        { id: 9, n: "پیتزا سینگ بچوک", p: 3000, img: "https://i.ibb.co/Z6xNJ8MC/Pizzay-Italy-Karzan-Mix-P638520513229913695.jpg" },
+        { id: 10, n: "پیتزا سینگ دبل", p: 5000, img: "https://i.ibb.co/Z6xNJ8MC/Pizzay-Italy-Karzan-Mix-P638520513229913695.jpg" },
+        { id: 11, n: "پیتزا گوشت بچوک", p: 4000, img: "https://i.ibb.co/nMk7hgWZ/99547.jpg" },
+        { id: 12, n: "پیتزا گوشت دبل", p: 6000, img: "https://i.ibb.co/nMk7hgWZ/99547.jpg" }
+    ];
+
+    let basket = {};
+
+    function loadMenu() {
+        document.getElementById('menu').innerHTML = menuData.map(item => `
+            <div class="food-item">
+                <img src="${item.img}" loading="lazy">
+                <div class="info">
+                    <h3>${item.n}</h3>
+                    <span class="price">${item.p.toLocaleString()} د.ع</span>
+                    <div class="controls">
+                        <button onclick="changeQty(${item.id}, 1)">+</button>
+                        <span id="qty-${item.id}">0</span>
+                        <button onclick="changeQty(${item.id}, -1)">-</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function changeQty(id, amount) {
+        basket[id] = (basket[id] || 0) + amount;
+        if (basket[id] < 0) basket[id] = 0;
+        document.getElementById(`qty-${id}`).innerText = basket[id];
+        let total = 0, totalItems = 0;
+        menuData.forEach(item => { if(basket[item.id]) { total += item.p * basket[item.id]; totalItems += basket[item.id]; } });
+        document.getElementById('order-bar').style.display = totalItems > 0 ? 'flex' : 'none';
+        document.getElementById('total-price').innerText = total.toLocaleString() + " د.ع";
+    }
+
+    function sendOrder() {
+        let text = "سڵاو کاک ئازاد، داواکاری نوێ لە مینیۆوە:\n\n";
+        menuData.forEach(item => { if(basket[item.id]) text += `🔸 ${item.n} (${basket[item.id]})\n`; });
+        text += `\n💰 کۆی گشتی: ${document.getElementById('total-price').innerText}`;
+        window.open(`https://wa.me/9647504173972?text=${encodeURIComponent(text)}`);
+    }
+
+    function toggleQR() {
+        const modal = document.getElementById('qr-modal');
+        modal.style.display = 'flex';
+        // دروستکردنی بارکۆد بۆ لینکی ئێستای ماڵپەڕەکە
+        document.getElementById("qrcode").innerHTML = "";
+        new QRCode(document.getElementById("qrcode"), {
+            text: window.location.href,
+            width: 200,
+            height: 200
+        });
+    }
+
+    setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-GB'); }, 1000);
+    loadMenu();
+</script>
+
+</body>
+</html>
